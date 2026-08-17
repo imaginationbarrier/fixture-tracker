@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fixture tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #F3F5F9; }
+  .ft-wrap {
+    --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+    font-family: 'Inter', Arial, sans-serif; background: #F3F5F9; color: #16202E; padding: var(--sp-6); border-radius: 12px;
+  }
+  .ft-title { font-family: 'Poppins', 'Inter', sans-serif; font-weight: 600; font-size: 26px; letter-spacing: 0; margin: 0 0 var(--sp-1); color: #1B4D3E; }
+  .ft-sub { font-size: 12px; color: #5B6472; margin: 0 0 var(--sp-5); }
+  .ft-panel { background: #FFFFFF; border: 1px solid #E1E5EC; border-radius: 14px; padding: var(--sp-4); margin-bottom: var(--sp-4); box-shadow: 0 1px 2px rgba(16,24,40,0.04); }
+  .ft-panel h2 { font-family: 'Poppins', 'Inter', sans-serif; font-size: 14px; font-weight: 600; margin: 0 0 var(--sp-3); color: #16202E; text-transform: uppercase; letter-spacing: 0.3px; }
+  .ft-row { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: center; }
+  .ft-row + .ft-row { margin-top: var(--sp-3); }
+  .ft-label { font-size: 12px; color: #5B6472; }
+  select, input[type=number] { background: #FFFFFF; color: #16202E; border: 1px solid #C7CEDA; border-radius: 8px; padding: var(--sp-2); font-family: inherit; font-size: 13px; text-align: center; }
+  input[type=number] { -moz-appearance: textfield; }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  select:focus, input:focus { outline: 2px solid #1B4D3E; }
+  button { background: #1B4D3E; color: #FFFFFF; border: none; border-radius: 999px; padding: 8px 18px; font-family: 'Poppins', 'Inter', sans-serif; font-weight: 600; font-size: 12px; cursor: pointer; letter-spacing: 0.2px; text-transform: uppercase; }
+  button:hover { background: #256653; }
+  button.ft-ghost { background: transparent; color: #5B6472; border: 1px solid #C7CEDA; }
+  button.ft-ghost:hover { color: #16202E; border-color: #9AA5B5; }
+  button.ft-preset.active, button.ft-sort-btn.active { background: #1B4D3E; color: #FFFFFF; }
+  .ft-strengths { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 6px; margin-top: var(--sp-2); }
+  .ft-strength-item { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: #F8F9FB; border: 1px solid #E1E5EC; border-radius: 8px; padding: 6px 4px; font-size: 11px; gap: 4px; }
+  .ft-strength-item .ft-team-label { font-weight: 600; line-height: 1.2; min-height: 22px; display: flex; align-items: center; justify-content: center; }
+  .ft-strength-inputs { display: flex; gap: 8px; }
+  .ft-strength-inputs label { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 9px; color: #5B6472; text-transform: uppercase; letter-spacing: 0.2px; }
+  .ft-strength-inputs input { width: 32px; text-align: center; padding: 2px; font-size: 12px; }
+  .ft-panel-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-3); flex-wrap: wrap; }
+  .ft-panel-head h2 { margin: 0; }
+  .ft-grid-scroll { overflow-x: auto; border-radius: 10px; }
+  table.ft-grid { border-collapse: collapse; width: 100%; font-size: 12px; }
+  table.ft-grid th, table.ft-grid td { padding: var(--sp-2) 10px; text-align: center; border: 1px solid #E1E5EC; white-space: nowrap; }
+  table.ft-grid th { background: #F8F9FB; color: #5B6472; font-weight: 400; font-size: 11px; text-transform: uppercase; letter-spacing: 0.3px; }
+  table.ft-grid td.ft-team-name { text-align: left; font-weight: 700; color: #16202E; background: #F8F9FB; position: sticky; left: 0; z-index: 1; padding-left: var(--sp-3); }
+  table.ft-grid th.ft-team-head { position: sticky; left: 0; z-index: 2; padding-left: var(--sp-3); }
+  .ft-streak-badge { font-size: 10px; color: #16202E; background: #F2C744; border-radius: 999px; padding: 2px 8px; margin-left: var(--sp-2); font-weight: 700; }
+  td.ft-streak-td { box-shadow: inset 0 0 0 2px #E0A82E; }
+  .ft-cell { font-weight: 700; color: #16202E; border-radius: 8px; display: inline-block; min-width: 46px; padding: 4px 8px; cursor: pointer; border: 1px solid rgba(0,0,0,0.08); }
+  .ft-cell:hover { border-color: #16202E; }
+  .ft-score { display: block; font-size: 10px; font-weight: 400; margin-top: 2px; }
+  .ft-edit-cell { display: flex; align-items: center; gap: var(--sp-1); justify-content: center; }
+  .ft-edit-cell input { width: 30px; padding: 3px; text-align: center; font-size: 11px; }
+  .ft-edit-cell button { padding: 3px 7px; font-size: 10px; }
+  td.ft-avg { font-weight: 700; background: #F8F9FB; }
+  .ft-legend { display: flex; gap: var(--sp-4); margin-top: var(--sp-4); font-size: 11px; color: #5B6472; flex-wrap: wrap; }
+  .ft-legend span.sw { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: var(--sp-1); vertical-align: -2px; }
+  details summary { cursor: pointer; color: #1B4D3E; font-size: 12px; margin-bottom: var(--sp-2); font-weight: 700; }
+  .ft-hint { font-size: 11px; color: #5B6472; margin: var(--sp-3) 0 0; }
+</style>
+</head>
+<body>
+<div class="ft-wrap">
+  <p class="ft-title">Fixture tracker</p>
+  <p class="ft-sub">Premier League 2026/27 - full season, all 380 fixtures, coloured by difficulty using each team's own home and away ratings</p>
+
+  <div class="ft-panel">
+    <h2>Gameweek range</h2>
+    <div class="ft-row" id="ft-presets"></div>
+    <div class="ft-row">
+      <span class="ft-label">From</span>
+      <input type="number" id="ft-from" min="1" max="38" value="1" style="width:54px;">
+      <span class="ft-label">to</span>
+      <input type="number" id="ft-to" min="1" max="38" value="10" style="width:54px;">
+      <button id="ft-apply">Apply</button>
+    </div>
+  </div>
+
+  <div class="ft-panel">
+    <details>
+      <summary>Team strengths - separate home and away ratings (1 easy opponent - 5 hardest opponent)</summary>
+      <div class="ft-strengths" id="ft-strengths"></div>
+    </details>
+  </div>
+
+  <div class="ft-panel">
+    <div class="ft-panel-head">
+      <h2>Fixture ticker</h2>
+      <div class="ft-row" id="ft-sort" style="margin:0;"></div>
+    </div>
+    <div class="ft-grid-scroll"><div id="ft-grid-wrap"></div></div>
+    <div class="ft-legend" id="ft-legend"></div>
+    <p class="ft-hint">Click any fixture to add a score.</p>
+  </div>
+</div>
+<script>
+(function(){
+  var TEAMS = [
+    {code:'ARS', name:'Arsenal', strength:5},
+    {code:'AVL', name:'Aston Villa', strength:4},
+    {code:'BOU', name:'Bournemouth', strength:3},
+    {code:'BRE', name:'Brentford', strength:3},
+    {code:'BHA', name:'Brighton', strength:3},
+    {code:'CHE', name:'Chelsea', strength:4},
+    {code:'COV', name:'Coventry City', strength:1},
+    {code:'CRY', name:'Crystal Palace', strength:3},
+    {code:'EVE', name:'Everton', strength:3},
+    {code:'FUL', name:'Fulham', strength:3},
+    {code:'HUL', name:'Hull City', strength:1},
+    {code:'IPS', name:'Ipswich Town', strength:1},
+    {code:'LEE', name:'Leeds United', strength:2},
+    {code:'LIV', name:'Liverpool', strength:5},
+    {code:'MCI', name:'Manchester City', strength:5},
+    {code:'MUN', name:'Manchester United', strength:4},
+    {code:'NEW', name:'Newcastle United', strength:4},
+    {code:'NFO', name:'Nottingham Forest', strength:3},
+    {code:'SUN', name:'Sunderland', strength:3},
+    {code:'TOT', name:'Tottenham Hotspur', strength:4}
+  ];
+
+  var RAW = [
+  [1,'ARS','COV'],[1,'HUL','MUN'],[1,'EVE','CRY'],[1,'IPS','SUN'],[1,'NFO','LEE'],[1,'BRE','TOT'],[1,'BHA','AVL'],[1,'MCI','BOU'],[1,'NEW','LIV'],[1,'FUL','CHE'],
+  [2,'CRY','MCI'],[2,'LIV','NFO'],[2,'BOU','EVE'],[2,'COV','HUL'],[2,'TOT','NEW'],[2,'CHE','BHA'],[2,'LEE','BRE'],[2,'SUN','FUL'],[2,'MUN','IPS'],[2,'AVL','ARS'],
+  [3,'IPS','LIV'],[3,'NEW','BOU'],[3,'BRE','SUN'],[3,'BHA','LEE'],[3,'FUL','CRY'],[3,'MCI','COV'],[3,'NFO','TOT'],[3,'HUL','AVL'],[3,'EVE','MUN'],[3,'ARS','CHE'],
+  [4,'BOU','BRE'],[4,'AVL','NFO'],[4,'CHE','HUL'],[4,'CRY','IPS'],[4,'LIV','FUL'],[4,'TOT','EVE'],[4,'SUN','ARS'],[4,'COV','BHA'],[4,'MUN','MCI'],[4,'LEE','NEW'],
+  [5,'BRE','CHE'],[5,'TOT','AVL'],[5,'BHA','ARS'],[5,'EVE','IPS'],[5,'LEE','CRY'],[5,'MCI','SUN'],[5,'NEW','HUL'],[5,'NFO','COV'],[5,'BOU','LIV'],[5,'FUL','MUN'],
+  [6,'ARS','LEE'],[6,'AVL','BRE'],[6,'CHE','BOU'],[6,'COV','NEW'],[6,'CRY','NFO'],[6,'HUL','EVE'],[6,'IPS','FUL'],[6,'LIV','MCI'],[6,'MUN','TOT'],[6,'SUN','BHA'],
+  [7,'BOU','SUN'],[7,'BRE','LIV'],[7,'BHA','CRY'],[7,'EVE','CHE'],[7,'FUL','HUL'],[7,'LEE','MUN'],[7,'MCI','IPS'],[7,'NEW','AVL'],[7,'NFO','ARS'],[7,'TOT','COV'],
+  [8,'ARS','EVE'],[8,'AVL','MCI'],[8,'CHE','TOT'],[8,'COV','FUL'],[8,'CRY','NEW'],[8,'HUL','BRE'],[8,'IPS','NFO'],[8,'LIV','BHA'],[8,'MUN','BOU'],[8,'SUN','LEE'],
+  [9,'BOU','LEE'],[9,'AVL','FUL'],[9,'BRE','NFO'],[9,'CHE','MUN'],[9,'COV','SUN'],[9,'HUL','IPS'],[9,'LIV','ARS'],[9,'MCI','BHA'],[9,'NEW','EVE'],[9,'TOT','CRY'],
+  [10,'ARS','HUL'],[10,'BHA','BRE'],[10,'CRY','LIV'],[10,'EVE','COV'],[10,'FUL','NEW'],[10,'IPS','BOU'],[10,'LEE','TOT'],[10,'MUN','AVL'],[10,'NFO','MCI'],[10,'SUN','CHE'],
+  [11,'BOU','NFO'],[11,'AVL','SUN'],[11,'BRE','EVE'],[11,'CHE','LEE'],[11,'COV','CRY'],[11,'HUL','BHA'],[11,'LIV','MUN'],[11,'MCI','FUL'],[11,'NEW','ARS'],[11,'TOT','IPS'],
+  [12,'ARS','MCI'],[12,'BHA','NEW'],[12,'CRY','HUL'],[12,'EVE','LIV'],[12,'FUL','BOU'],[12,'IPS','AVL'],[12,'LEE','COV'],[12,'MUN','BRE'],[12,'NFO','CHE'],[12,'SUN','TOT'],
+  [13,'BOU','BHA'],[13,'AVL','EVE'],[13,'BRE','ARS'],[13,'CHE','CRY'],[13,'COV','IPS'],[13,'HUL','NFO'],[13,'LIV','SUN'],[13,'MCI','LEE'],[13,'NEW','MUN'],[13,'TOT','FUL'],
+  [14,'BOU','HUL'],[14,'AVL','CRY'],[14,'BRE','MCI'],[14,'CHE','LIV'],[14,'EVE','FUL'],[14,'LEE','IPS'],[14,'MUN','COV'],[14,'NEW','SUN'],[14,'NFO','BHA'],[14,'TOT','ARS'],
+  [15,'ARS','BOU'],[15,'BHA','EVE'],[15,'COV','AVL'],[15,'CRY','MUN'],[15,'FUL','BRE'],[15,'HUL','TOT'],[15,'IPS','NEW'],[15,'LIV','LEE'],[15,'MCI','CHE'],[15,'SUN','NFO'],
+  [16,'BOU','COV'],[16,'ARS','MUN'],[16,'BRE','NEW'],[16,'BHA','IPS'],[16,'CHE','AVL'],[16,'LEE','FUL'],[16,'LIV','TOT'],[16,'MCI','HUL'],[16,'NFO','EVE'],[16,'SUN','CRY'],
+  [17,'AVL','LEE'],[17,'COV','CHE'],[17,'CRY','ARS'],[17,'EVE','SUN'],[17,'FUL','BHA'],[17,'HUL','LIV'],[17,'IPS','BRE'],[17,'MUN','NFO'],[17,'NEW','MCI'],[17,'TOT','BOU'],
+  [18,'AVL','LIV'],[18,'COV','BRE'],[18,'CRY','BOU'],[18,'EVE','MCI'],[18,'FUL','ARS'],[18,'HUL','LEE'],[18,'IPS','CHE'],[18,'MUN','SUN'],[18,'NEW','NFO'],[18,'TOT','BHA'],
+  [19,'BOU','AVL'],[19,'ARS','IPS'],[19,'BRE','CRY'],[19,'BHA','MUN'],[19,'CHE','NEW'],[19,'LEE','EVE'],[19,'LIV','COV'],[19,'MCI','TOT'],[19,'NFO','FUL'],[19,'SUN','HUL'],
+  [20,'ARS','BRE'],[20,'BHA','BOU'],[20,'CRY','CHE'],[20,'EVE','AVL'],[20,'FUL','TOT'],[20,'IPS','COV'],[20,'LEE','MCI'],[20,'MUN','NEW'],[20,'NFO','HUL'],[20,'SUN','LIV'],
+  [21,'BOU','IPS'],[21,'AVL','MUN'],[21,'BRE','BHA'],[21,'CHE','SUN'],[21,'COV','EVE'],[21,'HUL','ARS'],[21,'LIV','CRY'],[21,'MCI','NFO'],[21,'NEW','FUL'],[21,'TOT','LEE'],
+  [22,'ARS','NEW'],[22,'BHA','MCI'],[22,'CRY','TOT'],[22,'EVE','BRE'],[22,'FUL','AVL'],[22,'IPS','HUL'],[22,'LEE','CHE'],[22,'MUN','LIV'],[22,'NFO','BOU'],[22,'SUN','COV'],
+  [23,'BOU','FUL'],[23,'AVL','IPS'],[23,'BRE','MUN'],[23,'CHE','NFO'],[23,'COV','LEE'],[23,'HUL','CRY'],[23,'LIV','EVE'],[23,'MCI','ARS'],[23,'NEW','BHA'],[23,'TOT','SUN'],
+  [24,'ARS','LIV'],[24,'BHA','HUL'],[24,'CRY','COV'],[24,'EVE','NEW'],[24,'FUL','MCI'],[24,'IPS','TOT'],[24,'LEE','BOU'],[24,'MUN','CHE'],[24,'NFO','BRE'],[24,'SUN','AVL'],
+  [25,'AVL','BOU'],[25,'COV','LIV'],[25,'CRY','BRE'],[25,'EVE','LEE'],[25,'FUL','NFO'],[25,'HUL','SUN'],[25,'IPS','ARS'],[25,'MUN','BHA'],[25,'NEW','CHE'],[25,'TOT','MCI'],
+  [26,'BOU','CRY'],[26,'ARS','FUL'],[26,'BRE','COV'],[26,'BHA','TOT'],[26,'CHE','IPS'],[26,'LEE','AVL'],[26,'LIV','HUL'],[26,'MCI','NEW'],[26,'NFO','MUN'],[26,'SUN','EVE'],
+  [27,'AVL','CHE'],[27,'COV','BOU'],[27,'CRY','SUN'],[27,'EVE','NFO'],[27,'FUL','LEE'],[27,'HUL','MCI'],[27,'IPS','BHA'],[27,'MUN','ARS'],[27,'NEW','BRE'],[27,'TOT','LIV'],
+  [28,'BOU','TOT'],[28,'ARS','CRY'],[28,'BRE','IPS'],[28,'BHA','FUL'],[28,'CHE','COV'],[28,'LEE','HUL'],[28,'LIV','AVL'],[28,'MCI','EVE'],[28,'NFO','NEW'],[28,'SUN','MUN'],
+  [29,'BOU','NEW'],[29,'AVL','HUL'],[29,'CHE','ARS'],[29,'COV','MCI'],[29,'CRY','FUL'],[29,'LEE','BHA'],[29,'LIV','IPS'],[29,'MUN','EVE'],[29,'SUN','BRE'],[29,'TOT','NFO'],
+  [30,'ARS','SUN'],[30,'BRE','BOU'],[30,'BHA','COV'],[30,'EVE','TOT'],[30,'FUL','LIV'],[30,'HUL','CHE'],[30,'IPS','CRY'],[30,'MCI','MUN'],[30,'NEW','LEE'],[30,'NFO','AVL'],
+  [31,'BOU','MCI'],[31,'AVL','BHA'],[31,'CHE','FUL'],[31,'COV','ARS'],[31,'CRY','EVE'],[31,'LEE','NFO'],[31,'LIV','NEW'],[31,'MUN','HUL'],[31,'SUN','IPS'],[31,'TOT','BRE'],
+  [32,'ARS','AVL'],[32,'BRE','LEE'],[32,'BHA','CHE'],[32,'EVE','BOU'],[32,'FUL','SUN'],[32,'HUL','COV'],[32,'IPS','MUN'],[32,'MCI','CRY'],[32,'NEW','TOT'],[32,'NFO','LIV'],
+  [33,'BOU','ARS'],[33,'AVL','COV'],[33,'BRE','FUL'],[33,'CHE','MCI'],[33,'EVE','BHA'],[33,'LEE','LIV'],[33,'MUN','CRY'],[33,'NEW','IPS'],[33,'NFO','SUN'],[33,'TOT','HUL'],
+  [34,'ARS','TOT'],[34,'BHA','NFO'],[34,'COV','MUN'],[34,'CRY','AVL'],[34,'FUL','EVE'],[34,'HUL','BOU'],[34,'IPS','LEE'],[34,'LIV','CHE'],[34,'MCI','BRE'],[34,'SUN','NEW'],
+  [35,'BOU','MUN'],[35,'BRE','AVL'],[35,'BHA','SUN'],[35,'EVE','HUL'],[35,'FUL','IPS'],[35,'LEE','ARS'],[35,'MCI','LIV'],[35,'NEW','COV'],[35,'NFO','CRY'],[35,'TOT','CHE'],
+  [36,'ARS','NFO'],[36,'AVL','NEW'],[36,'CHE','EVE'],[36,'COV','TOT'],[36,'CRY','BHA'],[36,'HUL','FUL'],[36,'IPS','MCI'],[36,'LIV','BRE'],[36,'MUN','LEE'],[36,'SUN','BOU'],
+  [37,'BOU','CHE'],[37,'BRE','HUL'],[37,'BHA','LIV'],[37,'EVE','ARS'],[37,'FUL','COV'],[37,'LEE','SUN'],[37,'MCI','AVL'],[37,'NEW','CRY'],[37,'NFO','IPS'],[37,'TOT','MUN'],
+  [38,'ARS','BHA'],[38,'AVL','TOT'],[38,'CHE','BRE'],[38,'COV','NFO'],[38,'CRY','LEE'],[38,'HUL','NEW'],[38,'IPS','EVE'],[38,'LIV','BOU'],[38,'MUN','FUL'],[38,'SUN','MCI']
+  ];
+
+  var fixtures = [];
+  RAW.forEach(function(m){
+    fixtures.push({gw:m[0], team:m[1], opponent:m[2], home:true});
+    fixtures.push({gw:m[0], team:m[2], opponent:m[1], home:false});
+  });
+
+  var COLORS = {1:'#3FA35A', 2:'#8FC15C', 3:'#E6C24A', 4:'#E08A3C', 5:'#D9503C'};
+  var LABELS = {1:'Very easy', 2:'Easy', 3:'Average', 4:'Hard', 5:'Very hard'};
+  var PRESETS = [[1,10,'GW 1-10'],[11,20,'GW 11-20'],[21,30,'GW 21-30'],[31,38,'GW 31-38'],[1,38,'Full season']];
+
+  var SORTS = [['name','Team A-Z'],['easy','Easiest first'],['hard','Hardest first']];
+
+  var strengths = {};
+  var scores = {};
+  var range = {from:1, to:10};
+  var sortMode = 'name';
+  var editingCell = null;
+
+  function byCode(c){ return TEAMS.find(function(t){ return t.code === c; }); }
+  function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+  function matchId(gw, a, b){ return gw+'_'+[a,b].sort().join('-'); }
+
+  function difficulty(oppCode, viewingTeamIsHome){
+    var s = strengths[oppCode];
+    if (!s) s = {home: byCode(oppCode).strength, away: clamp(byCode(oppCode).strength - 1, 1, 5)};
+    var rating = viewingTeamIsHome ? s.away : s.home;
+    return clamp(Math.round(rating), 1, 5);
+  }
+
+  async function storageGet(key){
+    if (typeof window !== 'undefined' && window.storage){
+      try { return await window.storage.get(key, false); } catch(e) { return null; }
+    }
+    try {
+      var v = localStorage.getItem(key);
+      return v !== null ? {value: v} : null;
+    } catch(e) { return null; }
+  }
+  async function storageSet(key, value){
+    if (typeof window !== 'undefined' && window.storage){
+      try { return await window.storage.set(key, value, false); } catch(e) { return null; }
+    }
+    try { localStorage.setItem(key, value); return {value: value}; } catch(e) { return null; }
+  }
+
+  async function loadState(){
+    try {
+      var s = await storageGet('ft-strengths-v3');
+      if (s && s.value) strengths = JSON.parse(s.value);
+    } catch(e) {}
+    TEAMS.forEach(function(t){
+      if (!strengths[t.code]) strengths[t.code] = {home: t.strength, away: clamp(t.strength - 1, 1, 5)};
+    });
+  }
+  async function saveStrengths(){
+    try { await storageSet('ft-strengths-v3', JSON.stringify(strengths)); } catch(e) {}
+  }
+
+  async function loadScores(){
+    try {
+      var s = await storageGet('ft-scores-v1');
+      if (s && s.value) scores = JSON.parse(s.value);
+    } catch(e) {}
+  }
+  async function saveScores(){
+    try { await storageSet('ft-scores-v1', JSON.stringify(scores)); } catch(e) {}
+  }
+
+  function renderPresets(){
+    var wrap = document.getElementById('ft-presets');
+    wrap.innerHTML = PRESETS.map(function(p){
+      return '<button class="ft-ghost ft-preset" data-from="'+p[0]+'" data-to="'+p[1]+'">'+p[2]+'</button>';
+    }).join('');
+    wrap.querySelectorAll('button').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        range.from = parseInt(this.dataset.from,10);
+        range.to = parseInt(this.dataset.to,10);
+        document.getElementById('ft-from').value = range.from;
+        document.getElementById('ft-to').value = range.to;
+        updatePresetActive();
+        renderGrid();
+      });
+    });
+    updatePresetActive();
+  }
+
+  function updatePresetActive(){
+    document.querySelectorAll('.ft-preset').forEach(function(btn){
+      var active = parseInt(btn.dataset.from,10) === range.from && parseInt(btn.dataset.to,10) === range.to;
+      btn.classList.toggle('active', active);
+    });
+  }
+
+  function renderStrengths(){
+    var wrap = document.getElementById('ft-strengths');
+    wrap.innerHTML = TEAMS.slice().sort(function(a,b){ return a.name.localeCompare(b.name); }).map(function(t){
+      var s = strengths[t.code];
+      return '<div class="ft-strength-item"><span class="ft-team-label">'+t.name+'</span>'
+        + '<span class="ft-strength-inputs">'
+        + '<label>H<input type="number" min="1" max="5" step="1" data-code="'+t.code+'" data-side="home" value="'+s.home+'"></label>'
+        + '<label>A<input type="number" min="1" max="5" step="1" data-code="'+t.code+'" data-side="away" value="'+s.away+'"></label>'
+        + '</span></div>';
+    }).join('');
+    wrap.querySelectorAll('input').forEach(function(inp){
+      inp.addEventListener('change', function(){
+        var v = clamp(parseInt(this.value,10) || 3, 1, 5);
+        this.value = v;
+        strengths[this.dataset.code][this.dataset.side] = v;
+        saveStrengths();
+        renderGrid();
+      });
+    });
+  }
+
+  function renderSort(){
+    var wrap = document.getElementById('ft-sort');
+    wrap.innerHTML = SORTS.map(function(s){
+      return '<button class="ft-ghost ft-sort-btn'+(sortMode===s[0]?' active':'')+'" data-mode="'+s[0]+'">'+s[1]+'</button>';
+    }).join('');
+    wrap.querySelectorAll('button').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        sortMode = this.dataset.mode;
+        renderGrid();
+      });
+    });
+  }
+
+  function renderLegend(){
+    var el = document.getElementById('ft-legend');
+    var html = [1,2,3,4,5].map(function(d){
+      return '<span><span class="sw" style="background:'+COLORS[d]+';"></span>'+LABELS[d]+'</span>';
+    }).join('');
+    html += '<span><span class="sw" style="background:transparent;box-shadow:inset 0 0 0 2px #E0A82E;"></span>4+ game easy run</span>';
+    el.innerHTML = html;
+  }
+
+  function teamFixturesInRange(t, gws){
+    return gws.map(function(gw){
+      return fixtures.find(function(x){ return x.team === t.code && x.gw === gw; });
+    }).filter(Boolean);
+  }
+
+  function avgDifficulty(t, gws){
+    var fx = teamFixturesInRange(t, gws);
+    if (fx.length === 0) return null;
+    var sum = fx.reduce(function(acc,f){ return acc + difficulty(f.opponent, f.home); }, 0);
+    return sum / fx.length;
+  }
+
+  function findStreaks(t, gws){
+    var runs = [];
+    var current = [];
+    gws.forEach(function(gw){
+      var f = fixtures.find(function(x){ return x.team === t.code && x.gw === gw; });
+      var d = f ? difficulty(f.opponent, f.home) : null;
+      if (d !== null && d <= 2){
+        current.push(gw);
+      } else {
+        if (current.length >= 4) runs.push(current.slice());
+        current = [];
+      }
+    });
+    if (current.length >= 4) runs.push(current.slice());
+    return runs;
+  }
+
+  function renderGrid(){
+    var wrap = document.getElementById('ft-grid-wrap');
+    var from = clamp(range.from,1,38), to = clamp(range.to,1,38);
+    if (from > to){ var tmp=from; from=to; to=tmp; }
+    var gws = [];
+    for (var g=from; g<=to; g++) gws.push(g);
+
+    var teamsSorted = TEAMS.slice().sort(function(a,b){
+      if (sortMode === 'easy' || sortMode === 'hard'){
+        var av = avgDifficulty(a, gws), bv = avgDifficulty(b, gws);
+        if (av === null) av = 99; if (bv === null) bv = 99;
+        var diff = sortMode === 'easy' ? av - bv : bv - av;
+        if (diff !== 0) return diff;
+      }
+      return a.name.localeCompare(b.name);
+    });
+
+    var html = '<table class="ft-grid"><thead><tr><th class="ft-team-head">Team</th>';
+    gws.forEach(function(gw){ html += '<th>GW'+gw+'</th>'; });
+    html += '<th>Avg</th></tr></thead><tbody>';
+
+    teamsSorted.forEach(function(t){
+      var streaks = findStreaks(t, gws);
+      var streakGws = {};
+      streaks.forEach(function(run){ run.forEach(function(gw){ streakGws[gw] = true; }); });
+      var badge = streaks.length ? '<span class="ft-streak-badge">GW'+streaks[0][0]+'-'+streaks[0][streaks[0].length-1]+' run</span>' : '';
+      html += '<tr><td class="ft-team-name">'+t.name+badge+'</td>';
+      gws.forEach(function(gw){
+        var f = fixtures.find(function(x){ return x.team === t.code && x.gw === gw; });
+        if (!f){ html += '<td>-</td>'; return; }
+        var opp = byCode(f.opponent);
+        var mid = matchId(gw, t.code, f.opponent);
+        var isEditing = editingCell && editingCell.gw === gw && editingCell.team === t.code;
+        var tdClass = streakGws[gw] ? ' class="ft-streak-td"' : '';
+        if (isEditing){
+          var homeTeam = f.home ? t.code : f.opponent;
+          var existing = scores[mid] || {};
+          html += '<td'+tdClass+'><div class="ft-edit-cell" data-gw="'+gw+'" data-a="'+t.code+'" data-b="'+f.opponent+'">'
+            + '<span style="font-size:10px;">'+homeTeam+'</span>'
+            + '<input type="number" min="0" max="30" class="ft-score-home" value="'+(existing.h !== undefined ? existing.h : '')+'">'
+            + '<span style="font-size:10px;">-</span>'
+            + '<input type="number" min="0" max="30" class="ft-score-away" value="'+(existing.a !== undefined ? existing.a : '')+'">'
+            + '<button class="ft-save-score" title="Save">&#10003;</button>'
+            + '<button class="ft-ghost ft-cancel-score" title="Cancel">&#10005;</button>'
+            + '</div></td>';
+          return;
+        }
+        var d = difficulty(f.opponent, f.home);
+        var sc = scores[mid];
+        var scoreLine = '';
+        if (sc && sc.h !== undefined && sc.a !== undefined){
+          scoreLine = '<span class="ft-score">'+sc.h+'-'+sc.a+'</span>';
+        }
+        html += '<td'+tdClass+'><span class="ft-cell ft-fixture-cell" data-gw="'+gw+'" data-team="'+t.code+'" style="background:'+COLORS[d]+';">'+opp.code+' '+(f.home?'(H)':'(A)')+scoreLine+'</span></td>';
+      });
+      var avg = avgDifficulty(t, gws);
+      html += '<td class="ft-avg">'+(avg === null ? '-' : avg.toFixed(1))+'</td>';
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    wrap.innerHTML = html;
+
+    wrap.querySelectorAll('.ft-fixture-cell').forEach(function(el){
+      el.addEventListener('click', function(){
+        editingCell = {gw: parseInt(this.dataset.gw,10), team: this.dataset.team};
+        renderGrid();
+      });
+    });
+    wrap.querySelectorAll('.ft-save-score').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var cell = this.closest('.ft-edit-cell');
+        var gw = parseInt(cell.dataset.gw,10), a = cell.dataset.a, b = cell.dataset.b;
+        var mid = matchId(gw, a, b);
+        var hVal = cell.querySelector('.ft-score-home').value;
+        var aVal = cell.querySelector('.ft-score-away').value;
+        if (hVal === '' || aVal === ''){
+          scores[mid] = undefined;
+          delete scores[mid];
+        } else {
+          scores[mid] = {h: clamp(parseInt(hVal,10)||0,0,30), a: clamp(parseInt(aVal,10)||0,0,30)};
+        }
+        saveScores();
+        editingCell = null;
+        renderGrid();
+      });
+    });
+    wrap.querySelectorAll('.ft-cancel-score').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        editingCell = null;
+        renderGrid();
+      });
+    });
+  }
+
+  function init(){
+    renderPresets();
+    renderSort();
+    document.getElementById('ft-apply').addEventListener('click', function(){
+      range.from = clamp(parseInt(document.getElementById('ft-from').value,10) || 1, 1, 38);
+      range.to = clamp(parseInt(document.getElementById('ft-to').value,10) || 10, 1, 38);
+      updatePresetActive();
+      renderGrid();
+    });
+    document.getElementById('ft-from').value = range.from;
+    document.getElementById('ft-to').value = range.to;
+    renderLegend();
+    renderGrid();
+  }
+
+  Promise.all([loadState(), loadScores()]).then(function(){
+    renderStrengths();
+    init();
+  });
+})();
+</script>
+</body>
+</html>
